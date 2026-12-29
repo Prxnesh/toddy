@@ -42,7 +42,7 @@ c2ad052f3cb10e8bf09b2fe318fb7f42e8bd6f9c679fcb72a5c052b9d2c36d00  crates/larp-ui
 e08737ff3f89cabb3a1ab214b6b07022e9dcc8358add5637d176b2264dc8d77d  crates/larp-ui/src/resolve.rs
 7edb017945985c2cf96643bc3f28a0ef6c6d769c03cc458cb1f7f129a90a26d1  crates/larp-ui/src/shade.rs
 10c06b5ecdd2e9b46a2c8877d4e5ab6dabde8b54c3d63065f08044b3e97da9aa  crates/larp-ui/src/soft.rs
-278c0a52656d3dfccbc571623cddb55044d2d9ca8c937ee2415ad998f3d45ad5  crates/larp-ui/src/text.rs
+b5a6d44b853278ce88e521e43f1160648cd41d86aafce0514830d6e55d942cfc  crates/larp-ui/src/text.rs
 2b06695597604ec4b65b7aff2e0d8a55f5852fbb4b2c745ceaf539b8688e3505  crates/larp-ui/src/theme.rs
 2c44ec1d6b0a4342cd6d004456173a3ced2383f190021d71bf9a98546d449746  crates/larp-ui/src/views.rs
 7d571539d9a7d3a41495759a237d1aec0a59de7659135f45e6ce1413d9990157  crates/larp-ui/tests/goldens.rs

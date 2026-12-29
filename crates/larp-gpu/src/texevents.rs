@@ -104,8 +104,8 @@ use crate::descriptor::View;
 
 const BUFFER: u32 = 1;
 /// Default cap on upload bytes waiting for a submission (`LARP_TEX_UPLOAD_BOUND_MB`,
-/// 64..=1024 MiB, default 256); past it an event's bytes are read and detiled at the drain.
-const DEFAULT_BOUND_MB: u64 = 256;
+/// 64..=1024 MiB, default 512 on large cards); past it an event's bytes are read and detiled at the drain.
+const DEFAULT_BOUND_MB: u64 = 512;
 static BOUND_HITS: AtomicU64 = AtomicU64::new(0);
 static DEFERRED_UPLOADS: AtomicU64 = AtomicU64::new(0);
 
@@ -7356,13 +7356,13 @@ mod upload_arena_owner_tests {
     #[test]
     fn upload_bound_drops_to_128_mib_on_cards_under_10_gib_or_16_gib_of_ram() {
         const GIB: u64 = 1 << 30;
-        assert_eq!(default_bound_mb(Some(32 * GIB), Some(64 * GIB)), 256);
-        assert_eq!(default_bound_mb(Some(10 * GIB), Some(16 * GIB + 1)), 256);
+        assert_eq!(default_bound_mb(Some(32 * GIB), Some(64 * GIB)), 512);
+        assert_eq!(default_bound_mb(Some(10 * GIB), Some(16 * GIB + 1)), 512);
         assert_eq!(default_bound_mb(Some(10 * GIB - 1), Some(64 * GIB)), 128);
         assert_eq!(default_bound_mb(Some(8 * GIB), None), 128);
         assert_eq!(default_bound_mb(Some(24 * GIB), Some(16 * GIB)), 128);
         assert_eq!(default_bound_mb(Some(24 * GIB), Some(15 * GIB + 900 * (1 << 20))), 128);
-        assert_eq!(default_bound_mb(None, None), 256);
+        assert_eq!(default_bound_mb(None, None), 512);
         assert_eq!(parse_upload_bound_mb(None, 128), 128);
         assert_eq!(parse_upload_bound_mb(Some("256"), 128), 256);
         assert_eq!(parse_upload_bound_mb(Some("junk"), 128), 128);

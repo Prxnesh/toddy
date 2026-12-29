@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::sync::OnceLock;
 
 use fontdue::{Font, FontSettings};
 
@@ -143,8 +144,19 @@ impl GlyphAtlas {
     }
 }
 
+const FONT_BYTES: [&[u8]; 5] = [
+    INTER_REGULAR,
+    INTER_SEMIBOLD,
+    ARCHIVO_BLACK,
+    SPACE_MONO,
+    SPACE_MONO_BOLD,
+];
+
 pub struct TextSystem {
-    fonts: [Font; 5],
+    // Parsed lazily per face: the in-game overlay only ever touches the
+    // Inter faces, so it should not pay to parse display/mono fonts it
+    // never rasterizes (that cost landed on the first overlay frame).
+    fonts: [OnceLock<Font>; 5],
     cache: HashMap<(Weight, u32, char), AtlasGlyph>,
     atlas: GlyphAtlas,
     overflowed: bool,
@@ -163,24 +175,8 @@ impl Default for TextSystem {
 
 impl TextSystem {
     pub fn new() -> Self {
-        let load = |bytes: &[u8]| {
-            Font::from_bytes(
-                bytes,
-                FontSettings {
-                    scale: 64.0,
-                    ..FontSettings::default()
-                },
-            )
-            .expect("embedded font parses")
-        };
         Self {
-            fonts: [
-                load(INTER_REGULAR),
-                load(INTER_SEMIBOLD),
-                load(ARCHIVO_BLACK),
-                load(SPACE_MONO),
-                load(SPACE_MONO_BOLD),
-            ],
+            fonts: std::array::from_fn(|_| OnceLock::new()),
             cache: HashMap::with_capacity(1024),
             atlas: GlyphAtlas::new(),
             overflowed: false,
@@ -213,13 +209,23 @@ impl TextSystem {
     }
 
     fn font(&self, weight: Weight) -> &Font {
-        match weight {
-            Weight::Regular => &self.fonts[0],
-            Weight::Semibold => &self.fonts[1],
-            Weight::Display => &self.fonts[2],
-            Weight::Mono => &self.fonts[3],
-            Weight::MonoBold => &self.fonts[4],
-        }
+        let index = match weight {
+            Weight::Regular => 0,
+            Weight::Semibold => 1,
+            Weight::Display => 2,
+            Weight::Mono => 3,
+            Weight::MonoBold => 4,
+        };
+        self.fonts[index].get_or_init(|| {
+            Font::from_bytes(
+                FONT_BYTES[index],
+                FontSettings {
+                    scale: 64.0,
+                    ..FontSettings::default()
+                },
+            )
+            .expect("embedded font parses")
+        })
     }
 
     pub fn has_glyph(&self, weight: Weight, c: char) -> bool {
