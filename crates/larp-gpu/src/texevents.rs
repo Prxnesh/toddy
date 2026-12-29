@@ -112,10 +112,20 @@ static DEFERRED_UPLOADS: AtomicU64 = AtomicU64::new(0);
 const SMALL_BOUND_MB: u64 = 128;
 const SMALL_CARD: u64 = 10 << 30;
 const SMALL_RAM: u64 = 16 << 30;
+// 8 GiB-class laptop cards (e.g. RTX 4060) with a full 16 GiB of RAM are
+// not really "small" for streaming: 128 MiB pushes detiling onto the
+// drain thread exactly when a fast drive demands the most uploads.
+const STREAMING_CARD: u64 = 8 << 30;
+const STREAMING_BOUND_MB: u64 = 256;
 
 fn default_bound_mb(dedicated: Option<u64>, ram: Option<u64>) -> u64 {
     let small = dedicated.is_some_and(|d| d < SMALL_CARD) || ram.is_some_and(|r| r <= SMALL_RAM);
-    if small { SMALL_BOUND_MB } else { DEFAULT_BOUND_MB }
+    if !small {
+        return DEFAULT_BOUND_MB;
+    }
+    let streams_hard = dedicated.is_some_and(|d| d >= STREAMING_CARD)
+        && ram.is_some_and(|r| r >= SMALL_RAM);
+    if streams_hard { STREAMING_BOUND_MB } else { SMALL_BOUND_MB }
 }
 
 fn parse_upload_bound_mb(raw: Option<&str>, default_mb: u64) -> u64 {
@@ -7358,9 +7368,9 @@ mod upload_arena_owner_tests {
         const GIB: u64 = 1 << 30;
         assert_eq!(default_bound_mb(Some(32 * GIB), Some(64 * GIB)), 512);
         assert_eq!(default_bound_mb(Some(10 * GIB), Some(16 * GIB + 1)), 512);
-        assert_eq!(default_bound_mb(Some(10 * GIB - 1), Some(64 * GIB)), 128);
+        assert_eq!(default_bound_mb(Some(10 * GIB - 1), Some(64 * GIB)), 256);
         assert_eq!(default_bound_mb(Some(8 * GIB), None), 128);
-        assert_eq!(default_bound_mb(Some(24 * GIB), Some(16 * GIB)), 128);
+        assert_eq!(default_bound_mb(Some(24 * GIB), Some(16 * GIB)), 256);
         assert_eq!(default_bound_mb(Some(24 * GIB), Some(15 * GIB + 900 * (1 << 20))), 128);
         assert_eq!(default_bound_mb(None, None), 512);
         assert_eq!(parse_upload_bound_mb(None, 128), 128);
